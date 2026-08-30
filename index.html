@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Viewport Size</title>
+  <style>
+    :root{--bg:#f6f8fa;--card:#ffffff;--muted:#6b7280;--accent:#2563eb}
+    html,body{height:100%}
+    body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,'Helvetica Neue',Arial;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--bg),#eef2f7)}
+    .card{width:min(680px,92vw);background:var(--card);border-radius:12px;padding:28px;box-shadow:0 6px 18px rgba(16,24,40,0.08);text-align:center}
+    h1{margin:0 0 8px;font-size:20px}
+    .values{display:flex;gap:18px;justify-content:center;margin:18px 0;font-size:18px}
+    .value{min-width:140px}
+    .muted{color:var(--muted);font-size:13px}
+    .controls{display:flex;gap:10px;justify-content:center;margin-top:14px}
+    button{background:var(--accent);color:#fff;border:0;padding:10px 14px;border-radius:8px;cursor:pointer}
+    button.secondary{background:#e6eefc;color:var(--accent)}
+    footer{margin-top:18px;color:var(--muted);font-size:13px}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Viewport Size</h1>
+    <div class="muted">현재 접속 기기의 뷰포트(가로 × 세로)를 실시간으로 표시합니다.</div>
+    <div class="values" aria-live="polite">
+      <div class="value"><strong id="vw">—</strong><div class="muted">Width (px)</div></div>
+      <div class="value"><strong id="vh">—</strong><div class="muted">Height (px)</div></div>
+      <div class="value"><strong id="orient">—</strong><div class="muted">Orientation</div></div>
+    </div>
+    <div class="controls">
+      <button id="copy">복사</button>
+      <button id="toggle" class="secondary">자동 갱신 끄기</button>
+    </div>
+    <footer>Resize 또는 화면 회전 시 값이 업데이트됩니다.</footer>
+  </main>
+
+  <script>
+    const vwEl = document.getElementById('vw');
+    const vhEl = document.getElementById('vh');
+    const orientEl = document.getElementById('orient');
+    const copyBtn = document.getElementById('copy');
+    const toggleBtn = document.getElementById('toggle');
+
+    let auto = true;
+
+    function format(n){return String(n)}
+
+    function update(){
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      vwEl.textContent = format(w);
+      vhEl.textContent = format(h);
+      orientEl.textContent = (w > h) ? 'landscape' : (w < h) ? 'portrait' : 'square';
+    }
+
+    let rafId = null;
+    function onResize(){
+      if(!auto) return;
+      if(rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(()=>{ update(); rafId = null });
+    }
+
+    addEventListener('resize', onResize, {passive:true});
+    addEventListener('orientationchange', () => { update(); });
+    update();
+
+    copyBtn.addEventListener('click', async () => {
+      const text = `${vwEl.textContent} × ${vhEl.textContent}`;
+      try{
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = '복사됨';
+        setTimeout(()=>copyBtn.textContent = '복사', 1200);
+      }catch(e){
+        alert('클립보드에 복사할 수 없습니다.');
+      }
+    });
+
+    toggleBtn.addEventListener('click', ()=>{
+      auto = !auto;
+      toggleBtn.textContent = auto ? '자동 갱신 끄기' : '자동 갱신 켜기';
+    });
+  </script>
+</body>
+</html>
